@@ -1,0 +1,27 @@
+from django.db import models as m
+from django.core.validators import MinValueValidator
+def C(**k): return m.CharField(max_length=120,**k)
+def N(): return m.DecimalField(max_digits=12,decimal_places=2,validators=[MinValueValidator(0)])
+def D(): return m.DateField()
+def T(): return m.TimeField(null=True,blank=True)
+def F(to): return m.ForeignKey(to,on_delete=m.PROTECT)
+def model(cls,unique=(),**fields):
+    meta=type('Meta',(),{'ordering':['-id'],'constraints':[m.UniqueConstraint(fields=unique,name=f'uniq_{cls.lower()}')] if unique else []})
+    return type(cls,(m.Model,),{'__module__':__name__,'Meta':meta,**fields})
+
+Item=model('Item',name=C(unique=True),category=C(),unit=C(),opening=N(),min=N(),cost=N())
+Move=model('Move',date=D(),item=F(Item),type=C(choices=[('IN','IN'),('OUT','OUT')]),qty=N(),note=C(blank=True))
+Supplier=model('Supplier',name=C(),contact=C(),material=C())
+Department=model('Department',name=C(unique=True),head=C())
+Employee=model('Employee',name=C(unique=True),department=F(Department),designation=C(),joined=D(),salary=N(),status=C())
+Advance=model('Advance',date=D(),employee=F(Employee),amount=N(),reason=C())
+Performance=model('Performance',date=D(),employee=F(Employee),rating=N(),remarks=C())
+Attendance=model('Attendance',('date','employee'),date=D(),employee=F(Employee),status=C(),checkin=T(),checkout=T(),overtime=N())
+Leave=model('Leave',employee=F(Employee),type=C(),start_date=D(),end_date=D(),status=C())
+Shift=model('Shift',name=C(),start=T(),end=T())
+Holiday=model('Holiday',date=D(),title=C())
+Customer=model('Customer',name=C(unique=True),city=C(),phone=C())
+Sale=model('Sale',date=D(),customer=F(Customer),item=F(Item),qty=N(),price=N(),cost=N())
+Expense=model('Expense',date=D(),category=C(),amount=N(),note=C(blank=True))
+Production=model('Production',date=D(),product=F(Item),target=N(),produced=N(),rejected=N(),shift=C(),supervisor=C())
+Order=model('Order',date=D(),customer=F(Customer),product=F(Item),qty=N(),due=D(),status=C())
